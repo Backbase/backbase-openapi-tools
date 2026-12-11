@@ -474,7 +474,7 @@ class BoatSpringTemplatesTests {
 
         gcf.addAdditionalProperty(SpringCodegen.USE_SPRING_BOOT3, true);
         gcf.addAdditionalProperty(CodegenConstants.HIDE_GENERATION_TIMESTAMP, true);
-        gcf.addAdditionalProperty(SpringCodegen.INTERFACE_ONLY, false);
+        gcf.addAdditionalProperty(CodegenConstants.INTERFACE_ONLY, false);
         gcf.addAdditionalProperty(SpringCodegen.USE_TAGS, true);
         gcf.addAdditionalProperty(SpringCodegen.SKIP_DEFAULT_INTERFACE, false);
         gcf.addAdditionalProperty(CodegenConstants.ARTIFACT_ID, "boat-templates-tests");
