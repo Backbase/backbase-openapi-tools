@@ -1,6 +1,5 @@
 package org.openapitools.codegen.languages;
 
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Schema;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -91,8 +90,8 @@ public class BoatSwift5Codegen extends Swift5ClientCodegen implements CodegenCon
     @Override
     public String getTypeDeclaration(Schema p) {
         if (ModelUtils.isArraySchema(p)) {
-            ArraySchema ap = (ArraySchema) p;
-            Schema inner = ap.getItems();
+            // OpenAPI 3.1 arrays are parsed as JsonSchema, not ArraySchema, so read the items without casting
+            Schema<?> inner = ModelUtils.getSchemaItems(p);
             return "[" + getTypeDeclaration(inner) + "]";
         }
         return super.getTypeDeclaration(p);
