@@ -8,7 +8,7 @@ import java.util.Set;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Mojo;
-import org.openapitools.codegen.languages.SpringCodegen;
+import org.openapitools.codegen.CodegenConstants;
 
 /**
  * Generating Spring Cloud Stream producers and consumers from an AsyncAPI 3.0 or 3.1 document.
@@ -23,7 +23,7 @@ public class GenerateSpringCloudStreamEmbeddedMojo extends AbstractGenerateMojo 
         if (this.configOptions != null) {
             options.putAll(this.configOptions);
         }
-        options.putIfAbsent(SpringCodegen.INTERFACE_ONLY, "false");
+        options.putIfAbsent(CodegenConstants.INTERFACE_ONLY, "false");
         this.configOptions = options;
         execute(BoatSpringCloudStreamCodegen.NAME, BoatSpringCloudStreamCodegen.LIBRARY, true, false, false);
     }
