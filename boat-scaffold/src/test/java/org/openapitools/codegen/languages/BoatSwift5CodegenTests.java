@@ -10,14 +10,19 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.servers.Server;
 
 import io.swagger.v3.parser.util.SchemaTypeUtil;
+import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.parser.core.models.ParseOptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenModel;
+import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 
+import java.io.File;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -70,6 +75,44 @@ public class BoatSwift5CodegenTests {
         final ArraySchema childSchema = new ArraySchema().items(new StringSchema());
 
         assertEquals(boatSwift5CodeGen.getTypeDeclaration(childSchema),"[String]");
+    }
+
+    @Test
+    void testGetTypeDeclarationForOpenApi31ArraySchema() {
+        // OpenAPI 3.1 specs are parsed into JsonSchema instances, not ArraySchema
+        final Schema<?> childSchema = new JsonSchema().types(Set.of("array")).items(new JsonSchema().types(Set.of("string")));
+
+        assertEquals("[String]", boatSwift5CodeGen.getTypeDeclaration(childSchema));
+    }
+
+    @Test
+    void testGenerateFromOpenApi31SpecWithArrays() {
+        File input = new File("src/test/resources/boat-swift5/openapi-3.1-arrays.yaml");
+        BoatSwift5Codegen codegen = new BoatSwift5Codegen();
+        codegen.additionalProperties().put("projectName", "DocumentsAPI");
+        codegen.setOutputDir("target/boat-swift5-openapi-31");
+        codegen.setInputSpec(input.getAbsolutePath());
+
+        OpenAPI openApi = new OpenAPIParser().readLocation(input.getAbsolutePath(), null, new ParseOptions()).getOpenAPI();
+        ClientOptInput clientOptInput = new ClientOptInput().config(codegen).openAPI(openApi);
+
+        List<File> files = assertDoesNotThrow(() -> new DefaultGenerator().opts(clientOptInput).generate());
+        assertTrue(files.stream().anyMatch(f -> f.getName().equals("Document.swift")));
+    }
+
+    @Test
+    void testGenerateFromOpenApi31RichTextContentSpec() {
+        File input = new File("src/test/resources/boat-swift5/openapi-3.1-help-guides.yaml");
+        BoatSwift5Codegen codegen = new BoatSwift5Codegen();
+        codegen.additionalProperties().put("projectName", "HelpGuidesAPI");
+        codegen.setOutputDir("target/boat-swift5-openapi-31-help-guides");
+        codegen.setInputSpec(input.getAbsolutePath());
+
+        OpenAPI openApi = new OpenAPIParser().readLocation(input.getAbsolutePath(), null, new ParseOptions()).getOpenAPI();
+        ClientOptInput clientOptInput = new ClientOptInput().config(codegen).openAPI(openApi);
+
+        List<File> files = assertDoesNotThrow(() -> new DefaultGenerator().opts(clientOptInput).generate());
+        assertTrue(files.stream().anyMatch(f -> f.getName().equals("Guide.swift")));
     }
     @Test
     void testCapitalizedReservedWord() throws Exception {
