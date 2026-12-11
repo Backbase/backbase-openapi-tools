@@ -1,0 +1,61 @@
+# The openapi version is replaced by the tests, so the same spec is checked as OpenAPI 3.0 and 3.1.
+openapi: 3.0.3
+info:
+  title: Array schemas
+  version: 1.0.0
+paths:
+  /things:
+    get:
+      operationId: getThings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Thing'
+components:
+  schemas:
+    Code:
+      type: string
+      maxLength: 10
+    Part:
+      type: object
+      properties:
+        id:
+          type: string
+    Parts:
+      type: array
+      items:
+        $ref: '#/components/schemas/Part'
+    Thing:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/Code'
+        codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Code'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Part'
+        partList:
+          $ref: '#/components/schemas/Parts'
+    Holder:
+      type: object
+      properties:
+        firstPart:
+          $ref: '#/components/schemas/Thing/properties/parts/items'
+    Composite:
+      allOf:
+        - $ref: '#/components/schemas/Part'
+        - type: object
+          required:
+            - extra
+          properties:
+            extra:
+              type: string
