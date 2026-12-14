@@ -59,4 +59,3 @@ Each test runs for both OpenAPI 3.0 and 3.1.
   happens with 3.0 specs.
 - When an alias is replaced, the 3.1-only fields `const` and numeric `exclusiveMinimum`/`exclusiveMaximum` are not
   copied.
-
