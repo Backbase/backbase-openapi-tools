@@ -21,21 +21,3 @@ jobs:
           cache: 'maven'
       - name: Build & Test
         run: mvn -B test
-
-  sonar:
-    if: "!contains(github.event.head_commit.message, '[version bump]')"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v7
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'microsoft'
-          java-version: '21'
-          cache: 'maven'
-      - name: Build and Analyze
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: mvn -B verify sonar:sonar -Dgpg.skip
