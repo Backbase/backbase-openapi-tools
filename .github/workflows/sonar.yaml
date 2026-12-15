@@ -40,6 +40,4 @@ jobs:
       # Organization, project key and JaCoCo coverage path come from the pom.
       - name: Build, test and analyze
         run: >-
-          mvn -B verify
-          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.qualitygate.wait=true
+          mvn -B -Dgpg.skip=true verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
