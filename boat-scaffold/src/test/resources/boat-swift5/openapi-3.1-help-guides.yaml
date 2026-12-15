@@ -1,0 +1,417 @@
+openapi: 3.1.0
+info:
+  title: Help center guides client
+  description: Search help center guides and retrieve their structured rich-text content.
+  version: 1.0.0
+tags:
+  - name: Guides
+    description: Help center guides with structured rich-text content.
+security:
+  - jwtAuth: []
+paths:
+  /client-api/v1/guides/searches:
+    post:
+      operationId: searchGuides
+      summary: Search help center guides
+      tags:
+        - Guides
+      parameters:
+        - $ref: '#/components/parameters/LimitQueryParameter'
+        - $ref: '#/components/parameters/PageTokenQueryParameter'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuideSearchRequest'
+      responses:
+        '200':
+          description: Page of guides.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuidePage'
+        '400':
+          description: Invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: Not authenticated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+  /client-api/v1/guides/{guideId}:
+    get:
+      operationId: getGuide
+      summary: Retrieve a guide
+      tags:
+        - Guides
+      parameters:
+        - name: guideId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        '200':
+          description: Guide with full content.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Guide'
+        '404':
+          description: Guide not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimpleError'
+components:
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    LimitQueryParameter:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
+    PageTokenQueryParameter:
+      name: pageToken
+      in: query
+      required: false
+      schema:
+        type: string
+  schemas:
+    Extensions:
+      type: object
+      description: Extra properties for custom extensions.
+      additionalProperties:
+        type: string
+    SimpleError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+        key:
+          type: string
+    ValidationError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+    Violation:
+      type: object
+      required:
+        - key
+      properties:
+        key:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+    SecureUrl:
+      type: string
+      format: uri
+      pattern: '^https://\S+$'
+    GuideSearchRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          maxLength: 50
+        products:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+    GuidePage:
+      type: object
+      required:
+        - guides
+      properties:
+        nextPageToken:
+          type: string
+        guides:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuideSummary'
+    GuideSummary:
+      type: object
+      required:
+        - id
+        - title
+        - labels
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+        writer:
+          $ref: '#/components/schemas/GuideWriter'
+          description: Writer of the guide.
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuideLabel'
+        thumbnail:
+          $ref: '#/components/schemas/GuideImage'
+        extensions:
+          $ref: '#/components/schemas/Extensions'
+    GuideWriter:
+      type: object
+      required:
+        - displayName
+      properties:
+        displayName:
+          type: string
+        avatar:
+          $ref: '#/components/schemas/GuideImage'
+    GuideLabel:
+      type: object
+      required:
+        - code
+        - text
+      properties:
+        code:
+          type: string
+        text:
+          type: string
+    GuideImage:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          $ref: '#/components/schemas/SecureUrl'
+        altText:
+          type: string
+    Guide:
+      description: Full guide with rich-text content and related guides.
+      allOf:
+        - $ref: '#/components/schemas/GuideSummary'
+        - type: object
+          required:
+            - content
+            - seeAlso
+          properties:
+            content:
+              $ref: '#/components/schemas/GuideContent'
+              description: Content of the guide as an ordered list of blocks.
+            seeAlso:
+              type: array
+              items:
+                $ref: '#/components/schemas/GuideSummary'
+    GuideContent:
+      type: array
+      description: Ordered list of content blocks.
+      items:
+        $ref: '#/components/schemas/ContentBlock'
+    ContentBlock:
+      description: Top-level content block discriminated by `_type`.
+      discriminator:
+        propertyName: _type
+        mapping:
+          paragraph: '#/components/schemas/ParagraphBlock'
+          figure: '#/components/schemas/FigureBlock'
+          grid: '#/components/schemas/GridBlock'
+          notice: '#/components/schemas/NoticeBlock'
+          section: '#/components/schemas/SectionBlock'
+      oneOf:
+        - $ref: '#/components/schemas/ParagraphBlock'
+        - $ref: '#/components/schemas/FigureBlock'
+        - $ref: '#/components/schemas/GridBlock'
+        - $ref: '#/components/schemas/NoticeBlock'
+        - $ref: '#/components/schemas/SectionBlock'
+    SectionChildBlock:
+      description: Block allowed inside a section, discriminated by `_type`.
+      discriminator:
+        propertyName: _type
+        mapping:
+          paragraph: '#/components/schemas/ParagraphBlock'
+          figure: '#/components/schemas/FigureBlock'
+          notice: '#/components/schemas/NoticeBlock'
+      oneOf:
+        - $ref: '#/components/schemas/ParagraphBlock'
+        - $ref: '#/components/schemas/FigureBlock'
+        - $ref: '#/components/schemas/NoticeBlock'
+    ParagraphBlock:
+      type: object
+      required:
+        - _key
+        - _type
+        - runs
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - paragraph
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkAnnotation'
+        runs:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TextRun'
+    TextRun:
+      type: object
+      required:
+        - _key
+        - _type
+        - text
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - run
+        text:
+          type: string
+        decorations:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+    LinkAnnotation:
+      type: object
+      required:
+        - _key
+        - href
+      properties:
+        _key:
+          type: string
+        href:
+          $ref: '#/components/schemas/SecureUrl'
+    FigureBlock:
+      type: object
+      required:
+        - _key
+        - _type
+        - src
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - figure
+        src:
+          $ref: '#/components/schemas/SecureUrl'
+        caption:
+          type: string
+    GridBlock:
+      type: object
+      required:
+        - _key
+        - _type
+        - lines
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - grid
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GridLine'
+    GridLine:
+      type: object
+      required:
+        - _key
+        - fields
+      properties:
+        _key:
+          type: string
+        fields:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/GridField'
+    GridField:
+      type: object
+      required:
+        - _key
+        - paragraphs
+      properties:
+        _key:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParagraphBlock'
+    NoticeBlock:
+      type: object
+      required:
+        - _key
+        - _type
+        - body
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - notice
+        heading:
+          type: string
+        body:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ParagraphBlock'
+    SectionBlock:
+      type: object
+      required:
+        - _key
+        - _type
+        - heading
+        - blocks
+      properties:
+        _key:
+          type: string
+        _type:
+          type: string
+          enum:
+            - section
+        heading:
+          type: string
+        expanded:
+          type: boolean
+          default: false
+        blocks:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SectionChildBlock'

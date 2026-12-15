@@ -1,10 +1,10 @@
 package com.backbase.oss.boat.transformers;
 
 import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import lombok.extern.slf4j.Slf4j;
@@ -43,11 +43,11 @@ public class DereferenceComponentsPropertiesTransformer implements Transformer {
 
         log.debug("Dereference Schema: {}", crumb);
         if (!resolvedShemas.containsKey(crumb)) {
-            if (schema instanceof ComposedSchema) {
-                deferenceAllOf((ComposedSchema) schema, openAPI, crumb);
+            if (schema instanceof ComposedSchema || schema.getAllOf() != null) {
+                deferenceAllOf(schema, openAPI, crumb);
             }
-            if (schema instanceof ArraySchema) {
-                dereferenceItems((ArraySchema) schema, openAPI, crumb);
+            if (SchemaTypes.isArray(schema)) {
+                dereferenceItems(schema, openAPI, crumb);
             }
             if (schema.getProperties() != null) {
                 dereferenceProperties(schema, openAPI, crumb);
@@ -77,8 +77,10 @@ public class DereferenceComponentsPropertiesTransformer implements Transformer {
         schema.getProperties().putAll(replacements);
     }
 
-    private void dereferenceItems(ArraySchema schema, OpenAPI openAPI, String crumb) {
-        ArraySchema arraySchema = schema;
+    private void dereferenceItems(Schema arraySchema, OpenAPI openAPI, String crumb) {
+        if (arraySchema.getItems() == null) {
+            return;
+        }
         if (arraySchema.getItems().get$ref() != null) {
             log.debug(crumb + " : Replacing items with schema {}", arraySchema.getItems().get$ref());
             Schema referencedSchema = getSchemaByInternalReference(arraySchema.getItems().get$ref(), openAPI);
@@ -87,17 +89,19 @@ public class DereferenceComponentsPropertiesTransformer implements Transformer {
         deferenceSchema(arraySchema.getItems(), openAPI, crumb + "/items");
     }
 
-    private void deferenceAllOf(ComposedSchema schema, OpenAPI openAPI, String crumb) {
+    private void deferenceAllOf(Schema schema, OpenAPI openAPI, String crumb) {
         if (schema.getAllOf() == null) {
             log.warn(crumb + " composite schema without all-of not dereferenced.");
             return;
         }
-        schema.getAllOf().stream().forEach(ref -> apply(ref, schema, openAPI));
+        for (Schema ref : (List<Schema>) schema.getAllOf()) {
+            apply(ref, schema, openAPI);
+        }
         // can we get away with this? or should it be replaced with a proper Schema<Object> ?
         schema.setAllOf(null);
     }
 
-    private void apply(Schema ref, ComposedSchema schema, OpenAPI openAPI) {
+    private void apply(Schema ref, Schema schema, OpenAPI openAPI) {
         Schema refSchema = ref;
         if (ref.get$ref() != null) {
             refSchema = getSchemaByInternalReference(ref.get$ref(), openAPI);
@@ -136,7 +140,7 @@ public class DereferenceComponentsPropertiesTransformer implements Transformer {
             if (parts[i].equals("properties")) {
                 schema = (Schema) schema.getProperties().get(parts[++i]);
             } else if (parts[i].equals("items")) {
-                schema = ((ArraySchema) schema).getItems();
+                schema = schema.getItems();
             } else {
                 throw new TransformerException("Unable to process $ref " + internalReference);
             }

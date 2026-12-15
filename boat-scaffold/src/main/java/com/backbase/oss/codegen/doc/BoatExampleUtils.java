@@ -5,12 +5,12 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.examples.Example;
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import lombok.experimental.UtilityClass;
+import org.openapitools.codegen.utils.ModelUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -52,8 +52,10 @@ public class BoatExampleUtils {
         if (schema != null && schema.get$ref() != null) {
             String ref = schema.get$ref();
             processRef(openAPI, contentType, examples, ref);
-        } else if (schema instanceof ArraySchema && ((ArraySchema) schema).getItems().get$ref() != null) {
-            String ref = ((ArraySchema) schema).getItems().get$ref();
+        } else if (schema != null && ModelUtils.isArraySchema(schema)
+            && schema.getItems() != null && schema.getItems().get$ref() != null) {
+            // OpenAPI 3.1 arrays are parsed as JsonSchema, not ArraySchema, so read the items without casting
+            String ref = schema.getItems().get$ref();
             processRef(openAPI, contentType, examples, ref);
         }
     }

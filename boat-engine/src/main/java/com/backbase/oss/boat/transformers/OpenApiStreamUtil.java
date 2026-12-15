@@ -7,7 +7,6 @@ import static java.util.stream.Stream.of;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
-import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
@@ -88,9 +87,8 @@ public class OpenApiStreamUtil {
     }
 
     private static Stream<Schema> stream(Schema schema) {
-        if (schema instanceof ArraySchema) {
-            ArraySchema arraySchema = (ArraySchema) schema;
-            return stream(arraySchema.getItems());
+        if (SchemaTypes.isArray(schema) && schema.getItems() != null) {
+            return stream(schema.getItems());
         } else if (schema.getProperties() != null) {
             return ((Collection<Schema>)schema.getProperties().values()).stream()
                 .map(OpenApiStreamUtil::stream)

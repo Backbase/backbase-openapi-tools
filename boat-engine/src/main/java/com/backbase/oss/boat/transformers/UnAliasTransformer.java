@@ -56,6 +56,7 @@ public class UnAliasTransformer implements Transformer {
         log.debug("{} refers to alias type {}", schema.getName(), schema.get$ref());
         schema.set$ref(null);
         schema.setType(alias.getType());
+        dontOverride(schema::getTypes, schema::setTypes, alias::getTypes);
         dontOverride(schema::getName, schema::setName, alias::getName);
         dontOverride(schema::getTitle, schema::setTitle, alias::getTitle);
         dontOverride(schema::getMultipleOf, schema::setMultipleOf, alias::getMultipleOf);
@@ -98,10 +99,11 @@ public class UnAliasTransformer implements Transformer {
     }
 
     private static boolean isAliasOfSimpleTypes(Schema schema) {
-        if (schema.getType() == null) {
+        String type = SchemaTypes.getType(schema);
+        if (type == null) {
             // is this an object - because then it is not an alias for a simple type?
             return !(schema.getProperties() != null && !schema.getProperties().isEmpty());
         }
-        return !NON_ALIAS_TYPES.contains(schema.getType());
+        return !NON_ALIAS_TYPES.contains(type);
     }
 }
