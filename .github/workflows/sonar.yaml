@@ -18,7 +18,8 @@ jobs:
         github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-latest
     env:
-      MAVEN_ARGS: -s .github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
+      # Absolute path: invoker tests spawn child Maven builds in other directories, which inherit MAVEN_ARGS
+      MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
     permissions:
       contents: read
       id-token: write

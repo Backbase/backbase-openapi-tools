@@ -11,7 +11,8 @@ jobs:
     if: "!contains(github.event.head_commit.message, '[version bump]')"
     runs-on: ubuntu-latest
     env:
-      MAVEN_ARGS: -s .github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
+      # Absolute path: invoker tests spawn child Maven builds in other directories, which inherit MAVEN_ARGS
+      MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
     steps:
       - name: Checkout project
         uses: actions/checkout@v7
