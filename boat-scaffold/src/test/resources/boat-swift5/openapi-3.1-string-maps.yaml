@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: Typed maps
+  version: 1.0.0
+paths:
+  /errors:
+    get:
+      operationId: getErrors
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorItem'
+components:
+  schemas:
+    ErrorItem:
+      type: object
+      required:
+        - requiredContext
+      properties:
+        message:
+          type: string
+        context:
+          type: object
+          additionalProperties:
+            type: string
+        requiredContext:
+          type: object
+          additionalProperties:
+            type: string
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        freeForm:
+          type: object
+          additionalProperties: true
+        nested:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string

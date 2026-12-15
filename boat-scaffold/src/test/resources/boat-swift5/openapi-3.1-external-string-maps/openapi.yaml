@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: Notes client
+  description: Typed string maps that are referenced from external files or declared inline with a title.
+  version: 1.0.0
+paths:
+  /notes:
+    get:
+      operationId: getNotes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteList'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: lib/schemas/validation-error.yaml
+components:
+  schemas:
+    Labels:
+      $ref: lib/schemas/labels.yaml
+    NoteList:
+      type: object
+      properties:
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+    Note:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        labels:
+          $ref: '#/components/schemas/Labels'
+          description: Free text labels of the note.

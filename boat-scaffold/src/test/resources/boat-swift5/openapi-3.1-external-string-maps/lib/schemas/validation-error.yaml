@@ -1,0 +1,23 @@
+title: ValidationError
+type: object
+required:
+  - message
+properties:
+  message:
+    type: string
+  violations:
+    type: array
+    items:
+      title: Violation
+      type: object
+      required:
+        - field
+      properties:
+        field:
+          type: string
+        params:
+          title: Params
+          description: Values used to build a localised message.
+          type: object
+          additionalProperties:
+            type: string

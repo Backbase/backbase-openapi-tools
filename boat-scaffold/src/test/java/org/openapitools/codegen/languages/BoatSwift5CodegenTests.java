@@ -114,6 +114,62 @@ public class BoatSwift5CodegenTests {
         List<File> files = assertDoesNotThrow(() -> new DefaultGenerator().opts(clientOptInput).generate());
         assertTrue(files.stream().anyMatch(f -> f.getName().equals("Guide.swift")));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"3.0", "3.1"})
+    void testGenerateTypedStringMaps(String version) throws Exception {
+        File input = new File("src/test/resources/boat-swift5/openapi-" + version + "-string-maps.yaml");
+        BoatSwift5Codegen codegen = new BoatSwift5Codegen();
+        codegen.additionalProperties().put("projectName", "TypedMapsAPI");
+        codegen.setOutputDir("target/boat-swift5-string-maps-" + version);
+        codegen.setInputSpec(input.getAbsolutePath());
+
+        OpenAPI openApi = new OpenAPIParser().readLocation(input.getAbsolutePath(), null, new ParseOptions()).getOpenAPI();
+        ClientOptInput clientOptInput = new ClientOptInput().config(codegen).openAPI(openApi);
+
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        File errorItem = files.stream().filter(f -> f.getName().equals("ErrorItem.swift")).findFirst().orElseThrow();
+        String swift = java.nio.file.Files.readString(errorItem.toPath());
+
+        // typed maps must be decoded with their own value type, not through AnyCodable
+        assertTrue(swift.contains("public var context: [String: String]?"), swift);
+        assertTrue(swift.contains("context = try container.decodeIfPresent([String: String].self, forKey: \"context\")"), swift);
+        assertTrue(swift.contains("requiredContext = try container.decode([String: String].self, forKey: \"requiredContext\")"), swift);
+        assertTrue(swift.contains("counts = try container.decodeIfPresent([String: Int].self, forKey: \"counts\")"), swift);
+        // a free-form map still goes through AnyCodable
+        assertTrue(swift.contains("freeForm = (try container.decodeIfPresent([String:AnyCodable].self, forKey: \"freeForm\"))?.mapValues { $0.value }"), swift);
+    }
+
+    @Test
+    void testGenerateTypedStringMapsFromExternalFilesForOpenApi31() throws Exception {
+        // typed string maps referenced through a component alias to an external file, and declared
+        // inline with a title inside titled array items of an external error schema
+        File input = new File("src/test/resources/boat-swift5/openapi-3.1-external-string-maps/openapi.yaml");
+        BoatSwift5Codegen codegen = new BoatSwift5Codegen();
+        codegen.additionalProperties().put("projectName", "NotesAPI");
+        codegen.setOutputDir("target/boat-swift5-external-string-maps");
+        codegen.setInputSpec(input.getAbsolutePath());
+
+        ParseOptions parseOptions = new ParseOptions();
+        parseOptions.setResolve(true);
+        OpenAPI openApi = new OpenAPIParser().readLocation(input.getAbsolutePath(), null, parseOptions).getOpenAPI();
+        ClientOptInput clientOptInput = new ClientOptInput().config(codegen).openAPI(openApi);
+
+        List<File> files = new DefaultGenerator().opts(clientOptInput).generate();
+        String note = readGenerated(files, "Note.swift");
+        String violation = readGenerated(files, "Violation.swift");
+
+        assertTrue(note.contains("public var labels: [String: String]?"), note);
+        assertTrue(note.contains("labels = try container.decodeIfPresent([String: String].self, forKey: \"labels\")"), note);
+        assertTrue(violation.contains("public var params: [String: String]?"), violation);
+        assertTrue(violation.contains("params = try container.decodeIfPresent([String: String].self, forKey: \"params\")"), violation);
+    }
+
+    private static String readGenerated(List<File> files, String name) throws Exception {
+        File file = files.stream().filter(f -> f.getName().equals(name)).findFirst()
+            .orElseThrow(() -> new AssertionError(name + " not generated"));
+        return java.nio.file.Files.readString(file.toPath());
+    }
     @Test
     void testCapitalizedReservedWord() throws Exception {
         assertEquals(boatSwift5CodeGen.toEnumVarName("AS", null), "_as");
