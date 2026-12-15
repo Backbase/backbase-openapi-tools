@@ -19,6 +19,35 @@ BOAT is still under development and subject to change.
 See also: https://github.com/Backbase/backbase-openapi-tools/releases
 
 
+## 0.20.0
+* **Change**: Upgraded openapi-generator from 7.20.0 to 7.28.0, see
+  [openapi-generator 7.20.0 → 7.28.0](docs/openapi-generator-7.20.0-to-7.28.0.md) for the upstream changes and their
+  impact on BOAT.
+  * Spring Boot 3 is now the upstream default (`useSpringBoot3=true`). The Maven plugin already set it, so plugin users
+    see no change; generators used directly (CLI, config files) now default to Spring Boot 3. `boat-webhooks` gained a
+    `pom-sb3.mustache` template.
+  * springfox was removed upstream: `documentationProvider=springfox` is no longer supported.
+  * Swift 5 now reserves Foundation type names, so a `boat-swift5` model whose name clashes with one may be renamed.
+
+## 0.19.5
+* **Fix**: OpenAPI 3.1 array schemas no longer break code generation, transformers and documentation. OpenAPI 3.1
+  schemas are parsed as `JsonSchema`, never as `ArraySchema` or `ComposedSchema`, and keep their type in `types`:
+  * `boat-swift5` no longer fails with a `ClassCastException` on arrays, for example arrays with `oneOf` items or arrays
+    used as `additionalProperties`.
+  * `DereferenceComponentsPropertiesTransformer` no longer fails with a `ClassCastException` on a `$ref` through array
+    items, and dereferences array items and `allOf`.
+  * `UnAliasTransformer` walks into array items and keeps the type of an alias it replaces.
+  * `boat:doc` shows the example of the items schema for array responses with `$ref` items.
+
+## 0.19.4
+* **Fix**: `boat:bundle` keeps strings that look like numbers quoted in AsyncAPI bundles. A string such as the
+  CloudEvents `specversion` const `"1.0"` was written as the number `1.0`.
+
+## 0.19.3
+* **Fix**: Pinned `swagger-parser` to 2.1.47. With 2.1.48, `boat:bundle` failed when a component key differs from the
+  name of its external file and a nested schema points back at that key
+  ([swagger-parser#2399](https://github.com/swagger-api/swagger-parser/issues/2399)).
+
 ## 0.19.2
 * **Fix**: `boat:bundle` (and `boat:generate` with `bundleSpecs`) no longer writes `default: null` on every schema.
   From 0.18.4 to 0.19.1 the plugin ran an older `swagger-parser-v3` (2.1.31, pulled in by `openapi-diff-core`) with

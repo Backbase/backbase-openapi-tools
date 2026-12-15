@@ -32,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.openapitools.codegen.ClientOptInput;
 import org.openapitools.codegen.CodegenConstants;
 import org.openapitools.codegen.DefaultGenerator;
-import org.openapitools.codegen.languages.SpringCodegen;
 
 class BoatSpringCloudStreamCodegenTests {
 
@@ -142,7 +141,7 @@ class BoatSpringCloudStreamCodegenTests {
     @Test
     void interfaceOnlyGeneratesHandlersAndModels() throws Exception {
         File output = new File(TEST_OUTPUT, "interface-only");
-        generate(output, Map.of(SpringCodegen.INTERFACE_ONLY, "true",
+        generate(output, Map.of(CodegenConstants.INTERFACE_ONLY, "true",
             BoatSpringCloudStreamCodegen.GENERATE_BINDING_PROPERTIES, "false"));
         File api = apiDir(output);
 
