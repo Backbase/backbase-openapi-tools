@@ -17,6 +17,8 @@ jobs:
        (github.event.pull_request.head.repo.full_name == github.repository &&
         github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-latest
+    env:
+      MAVEN_ARGS: -s .github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
     permissions:
       contents: read
       id-token: write
