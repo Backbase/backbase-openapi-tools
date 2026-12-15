@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: Swift 3.1 arrays
+  version: 1.0.0
+paths:
+  /documents:
+    get:
+      operationId: getDocuments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Document'
+components:
+  schemas:
+    Document:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Cell'
+        children:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/Cell'
+              - $ref: '#/components/schemas/Document'
+        assets:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    Cell:
+      type: object
+      properties:
+        content:
+          type: string

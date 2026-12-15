@@ -1,0 +1,27 @@
+# The openapi version is replaced by the tests, so the same spec is checked as OpenAPI 3.0 and 3.1.
+openapi: 3.0.3
+info:
+  title: Array response examples
+  version: 1.0.0
+paths:
+  /things:
+    get:
+      operationId: getThings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Thing'
+components:
+  schemas:
+    Thing:
+      type: object
+      example:
+        name: sample
+      properties:
+        name:
+          type: string
