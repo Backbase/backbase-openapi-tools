@@ -1,0 +1,46 @@
+name: SonarCloud
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+jobs:
+  build:
+    name: Build and analyze
+    # Skipped (= success for required checks) for the merge queue, fork PRs and
+    # Dependabot: SonarCloud does not report on merge groups and those PRs get no OIDC token.
+    if: >-
+      github.event_name != 'merge_group' &&
+      (github.event_name == 'push' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]'))
+    runs-on: ubuntu-latest
+    env:
+      # Absolute path: invoker tests spawn child Maven builds in other directories, which inherit MAVEN_ARGS
+      MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml -Dmaven.wagon.http.retryHandler.count=5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+          cache: 'maven'
+      - name: Cache SonarCloud packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+      - name: Authenticate to SonarCloud (OIDC)
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+      # Organization, project key and JaCoCo coverage path come from the pom.
+      - name: Build, test and analyze
+        run: >-
+          mvn -B -Dgpg.skip=true verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
