@@ -1,6 +1,8 @@
 package com.backbase.oss.boat;
 
 import com.backbase.oss.boat.loader.OpenAPILoader;
+import com.backbase.oss.boat.loader.OpenAPILoaderException;
+import com.backbase.oss.boat.serializer.SerializerUtils;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.info.Info;
@@ -9,6 +11,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Set;
 
@@ -17,9 +20,11 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,6 +32,34 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class BundleMojoTest {
+
+    @Test
+    void testRebundlingReplacesTheEntireOutput(@TempDir Path directory)
+        throws IOException, MojoExecutionException, MojoFailureException, OpenAPILoaderException {
+        Path input = directory.resolve("petstore.yaml");
+        Path output = directory.resolve("bundle.yaml");
+        try (var fixture = getClass().getResourceAsStream("/oas-examples/petstore.yaml")) {
+            Files.copy(fixture, input);
+        }
+
+        BundleMojo mojo = new BundleMojo();
+        mojo.setInput(input.toFile());
+        mojo.setOutput(output.toFile());
+        mojo.execute();
+        long originalSize = Files.size(output);
+
+        OpenAPI updated = OpenAPILoader.load(input.toFile());
+        updated.getPaths().remove("/pets/{petId}");
+        Files.writeString(input, SerializerUtils.toYamlString(updated));
+        mojo.execute();
+
+        Path freshOutput = directory.resolve("fresh-bundle.yaml");
+        mojo.setOutput(freshOutput.toFile());
+        mojo.execute();
+
+        assertTrue(Files.size(freshOutput) < originalSize);
+        assertArrayEquals(Files.readAllBytes(freshOutput), Files.readAllBytes(output));
+    }
 
     @Test
     @SneakyThrows
