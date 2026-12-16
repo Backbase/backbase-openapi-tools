@@ -19,6 +19,9 @@ BOAT is still under development and subject to change.
 See also: https://github.com/Backbase/backbase-openapi-tools/releases
 
 
+## 0.20.1
+* **Fix**: Rebundling a shorter OpenAPI spec replaces the entire output file.
+
 ## 0.20.0
 * **Change**: Upgraded openapi-generator from 7.20.0 to 7.28.0, see
   [openapi-generator 7.20.0 → 7.28.0](docs/openapi-generator-7.20.0-to-7.28.0.md) for the upstream changes and their
