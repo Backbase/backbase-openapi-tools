@@ -629,7 +629,7 @@ Available parameters:
       Project portal Identifier in Boat-Bay.
 
     radioOutput (Default:
-    ${project.build.directory}/target/boat-radio-report)
+    ${project.build.directory}/boat-radio-report)
       Output directory for boat-radio report.
 
     sourceKey
