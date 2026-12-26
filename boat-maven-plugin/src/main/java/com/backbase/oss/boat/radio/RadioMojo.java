@@ -136,7 +136,7 @@ public class RadioMojo extends AbstractMojo {
     /**
      * Output directory for boat-radio report.
      */
-    @Parameter(name = "radioOutput", defaultValue = "${project.build.directory}/target/boat-radio-report")
+    @Parameter(name = "radioOutput", defaultValue = "${project.build.directory}/boat-radio-report")
     private File radioOutput;
 
     @Override
